@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## 0.6.3 Under development
+## 0.6.3 December 1, 2026
 
 - docs: align `README.md` badges and Security section with the standard, add skill prompts and contracts, and add Scorecard.
 - feat: support Yii `2.0.55`, verify both Yii lines and PHP `8.6` with shared workflows `v2.0.8`, and add a billing example to `README.md`.
