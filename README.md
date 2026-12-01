@@ -63,8 +63,11 @@ return [
     'components' => [
         'inertia' => [
             'class' => Manager::class,
-            // Changes with every build. An Inertia GET from an outdated client gets a 409 and reloads the page.
-            'version' => static fn(): string => (string) filemtime(Yii::getAlias('@webroot/build/manifest.json')),
+            // Changes with the build output. An Inertia GET from an outdated client gets a 409 and reloads the page.
+            'version' => static fn(): string => (string) hash_file(
+                'sha256',
+                Yii::getAlias('@webroot/build/manifest.json'),
+            ),
             // Sent with every page. A partial reload that does not ask for `auth` never runs the closure.
             'shared' => [
                 'auth' => [
