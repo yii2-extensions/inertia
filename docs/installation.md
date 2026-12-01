@@ -12,8 +12,8 @@ The application lockfile records the exact Yii development revision.
 
 ## Install the adapter
 
-Yii 2.0 uses Bower asset packages, and Composer reads repositories only from the application's own `composer.json`. If
-a Yii 2.0 application does not already configure a source for them, add Asset Packagist before installing:
+Yii 2.0 uses Bower asset packages, and Composer reads repositories only from the application's own `composer.json`. If a
+Yii 2.0 application does not already configure a source for them, add Asset Packagist before installing:
 
 ```bash
 composer config repositories.asset-packagist composer https://asset-packagist.org
@@ -33,9 +33,9 @@ composer require yiisoft/yii2:^22.0@dev yii2-extensions/inertia:^0.6
 ```
 
 Moving an application from Yii 2.0 to Yii 22 is a framework migration; changing a constraint alone does not perform it.
-There is no need to lower the application's global `minimum-stability`.
-Authorize `yiisoft/yii2-composer` in the application only if its installation needs that Composer plugin; the adapter's
-own `allow-plugins` setting does not propagate to consumers.
+There is no need to lower the application's global `minimum-stability`. Authorize `yiisoft/yii2-composer` in the
+application only if its installation needs that Composer plugin; the adapter's own `allow-plugins` setting does not
+propagate to consumers.
 
 ## Register the integration
 

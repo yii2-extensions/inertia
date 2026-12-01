@@ -3,8 +3,8 @@
 ## Choose the starting version
 
 Use the application's lockfile and [changelog](../CHANGELOG.md). The current 0.6 line adapts `php-forge/inertia ^0.5`
-and requires PHP 8.3 or later with Yii `~2.0.55 || ^22.0@dev`. Releases before Yii 2.0.55 support required Yii 22;
-check the installed adapter version before keeping an application on Yii 2.0.
+and requires PHP 8.3 or later with Yii `~2.0.55 || ^22.0@dev`. Releases before Yii 2.0.55 support required Yii 22; check
+the installed adapter version before keeping an application on Yii 2.0.
 
 Follow only the changes relevant to the installed starting version.
 

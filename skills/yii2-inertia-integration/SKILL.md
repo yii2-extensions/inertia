@@ -11,8 +11,8 @@ metadata:
 Inspect the application's entry script, Composer requirements/lock, merged web configuration, request subclass, frontend
 entry, and installed adapter/core versions. This adapter's 0.6 line requires PHP >=8.3, Yii `~2.0.55 || ^22.0@dev` in
 the installed `composer.json`, and `php-forge/inertia ^0.5`; releases up to 0.6.2 require Yii 22. Do not claim
-compatibility below Yii 2.0.55 or widen constraints as an installation workaround.
-Installing this skill does not install the adapter, select a JavaScript framework, or build assets.
+compatibility below Yii 2.0.55 or widen constraints as an installation workaround. Installing this skill does not
+install the adapter, select a JavaScript framework, or build assets.
 
 ## Consult the relevant guide
 

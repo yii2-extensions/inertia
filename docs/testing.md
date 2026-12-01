@@ -156,8 +156,9 @@ composer check-platform-reqs
 ```
 
 CI runs PHPUnit on PHP 8.3, 8.4, 8.5, and 8.6 with `gd`, `intl`, and `sodium`. CI ignores Composer platform requirements
-only when installing dependencies on PHP 8.6. Each job runs against Yii 2.0.55 and 22.0.x-dev. The PHP suite uses PHPUnit 12.5 and the installed Yii/core revisions.
-Keep an application lockfile when verifying an integration; this library's lockfile is ignored.
+only when installing dependencies on PHP 8.6. Each job runs against Yii 2.0.55 and 22.0.x-dev. The PHP suite uses
+PHPUnit 12.5 and the installed Yii/core revisions. Keep an application lockfile when verifying an integration; this
+library's lockfile is ignored.
 
 ## Application checks
 

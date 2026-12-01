@@ -1,9 +1,9 @@
 # Inertia repository guide
 
 This repository is `yii2-extensions/inertia`, the Yii adapter for `php-forge/inertia`. Read `composer.json`, Git
-status/diff, and the relevant guide before editing. Runtime requirements are PHP >=8.3, Yii
-`~2.0.55 || ^22.0@dev`, and core `^0.5`. CI verifies both Yii lines; keep changes working on each. Do not lower the
-Yii 2.0 floor or copy newer core signatures without implementing and verifying support.
+status/diff, and the relevant guide before editing. Runtime requirements are PHP >=8.3, Yii `~2.0.55 || ^22.0@dev`, and
+core `^0.5`. CI verifies both Yii lines; keep changes working on each. Do not lower the Yii 2.0 floor or copy newer core
+signatures without implementing and verifying support.
 
 Application integration guidance belongs to `skills/yii2-inertia-integration/SKILL.md`. Client discovery paths link to
 that source; do not maintain client-specific instruction copies. Human guides live in `docs/`, and exact contracts live
