@@ -37,7 +37,7 @@ The application supplies its JavaScript client, component resolver, and asset bu
 
 ## Installation
 
-Yii 2.0.x is outside this package's declared support.
+Applications on Yii 2.0 need a Bower asset source such as Asset Packagist; the installation guide covers it.
 
 ```bash
 composer require yii2-extensions/inertia:^0.6
@@ -48,27 +48,158 @@ development-line resolution, bootstrap registration, CSRF configuration, and fro
 
 ## Quick start
 
+A billing application: an invoice list with filters, totals that load after the page is on screen, a form that reports
+validation errors, and a checkout hosted by a payment provider.
+
 Register the adapter in the existing web application configuration:
 
 ```php
-'bootstrap' => [\yii\inertia\Bootstrap::class],
+use yii\inertia\{Bootstrap, Manager};
+use yii\inertia\web\Request;
+use yii\web\JsonParser;
+
+return [
+    'bootstrap' => [Bootstrap::class],
+    'components' => [
+        'inertia' => [
+            'class' => Manager::class,
+            // Changes with the build output. An Inertia GET from an outdated client gets a 409 and reloads the page.
+            'version' => static fn(): string => (string) hash_file(
+                'sha256',
+                Yii::getAlias('@webroot/build/manifest.json'),
+            ),
+            // Sent with every page. A partial reload that does not ask for `auth` never runs the closure.
+            'shared' => [
+                'auth' => [
+                    'user' => static fn(): array|null => Yii::$app->user->isGuest
+                        ? null
+                        : ['id' => Yii::$app->user->getId()],
+                ],
+            ],
+        ],
+        'request' => [
+            // Reads the CSRF token from the X-XSRF-TOKEN header, which the client fills from the XSRF-TOKEN cookie.
+            'class' => Request::class,
+            'cookieValidationKey' => getenv('COOKIE_VALIDATION_KEY'),
+            'parsers' => ['application/json' => JsonParser::class],
+        ],
+    ],
+];
 ```
 
-Return a page from an existing controller action:
+Return pages and ordinary Yii redirects from the controller:
 
 ```php
-return \yii\inertia\Inertia::render('Dashboard', ['stats' => ['visits' => 42]]);
+use Yii;
+use yii\filters\VerbFilter;
+use yii\inertia\Inertia;
+use yii\inertia\web\Controller;
+use yii\web\Response;
+
+final class InvoiceController extends Controller
+{
+    public function behaviors(): array
+    {
+        return [
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => ['create' => ['POST'], 'delete' => ['DELETE']],
+            ],
+        ];
+    }
+
+    public function actionIndex(string $status = 'open'): Response
+    {
+        return $this->inertia(
+            'Invoices/Index',
+            [
+                'filters' => ['status' => $status],
+                // A closure runs only when its prop is sent: a partial reload asking for `totals` skips this query.
+                'invoices' => static fn(): array => Invoice::find()->where(['status' => $status])->asArray()->all(),
+                // Left out of the first response. The client fetches it once the page is on screen.
+                'totals' => Inertia::defer(
+                    static fn(): array => ['outstanding' => Invoice::find()->where(['status' => 'open'])->sum('amount')],
+                ),
+                // Sent once, then kept by the client for an hour and left out of its later visits.
+                'currencies' => Inertia::once(static fn(): array => Currency::find()->select('code')->column())
+                    ->until(3600),
+                // Resolved only when a partial reload names it, such as when the user opens the history panel.
+                'history' => Inertia::optional(static fn(): array => AuditLog::find()->limit(20)->asArray()->all()),
+            ],
+        );
+    }
+
+    public function actionCreate(): Response
+    {
+        $invoice = new Invoice();
+
+        $invoice->load($this->request->post(), '');
+
+        if (!$invoice->save()) {
+            // The `errors` flash becomes `props.errors` on the page that follows the redirect.
+            Yii::$app->session->setFlash('errors', $invoice->getErrors());
+
+            return $this->redirect(['index']);
+        }
+
+        // Every other flash arrives in the page's top-level `flash` field.
+        Yii::$app->session->setFlash('success', 'Invoice created.');
+
+        return $this->redirect(['index']);
+    }
+
+    public function actionDelete(int $id): Response
+    {
+        Invoice::findOne($id)?->delete();
+
+        // Yii answers 302. For an Inertia DELETE, PUT or PATCH the adapter sends 303, so the client follows with GET.
+        return $this->redirect(['index']);
+    }
+
+    public function actionPay(int $id): Response
+    {
+        // Leaves the application: 409 with X-Inertia-Location for an Inertia visit, a plain 302 otherwise.
+        return $this->location("https://pay.example.com/checkout/{$id}");
+    }
+}
 ```
 
-A normal visit renders HTML; an Inertia visit returns a JSON page. The default view supplies the page payload but loads
-no frontend bundle. Continue with
-[configuration](https://github.com/yii2-extensions/inertia/blob/main/docs/configuration.md) and the
-[usage examples](https://github.com/yii2-extensions/inertia/blob/main/docs/examples.md) to connect the application's
-client.
+The first visit to `/invoice/index` returns the HTML document with the page embedded as JSON. The client's next visit
+carries `X-Inertia: true` and receives only the page:
+
+```json
+{
+    "component": "Invoices/Index",
+    "props": {
+        "auth": { "user": { "id": 1 } },
+        "filters": { "status": "paid" },
+        "invoices": [{ "id": 7, "status": "paid", "amount": 120 }],
+        "currencies": ["EUR", "USD"],
+        "errors": {}
+    },
+    "url": "/invoice/index?status=paid",
+    "version": "1796120000",
+    "deferredProps": { "default": ["totals"] },
+    "sharedProps": ["auth"],
+    "onceProps": {
+        "currencies": { "prop": "currencies", "expiresAt": 1796123600000 }
+    }
+}
+```
+
+`totals` and `history` are absent: the client requests `totals` in a partial reload as soon as the page renders, and
+`history` only when the component asks for it. After a rejected `actionCreate()`, the same page arrives with
+`"errors": { "amount": ["Amount cannot be blank."] }`.
+
+The default root view carries the page payload but loads no frontend bundle. The
+[Configuration Guide](https://github.com/yii2-extensions/inertia/blob/main/docs/configuration.md) covers the
+application-owned root view and the CSRF cookie, and the
+[Usage Examples](https://github.com/yii2-extensions/inertia/blob/main/docs/examples.md) cover merge and infinite-scroll
+props.
 
 ## Documentation
 
-Practical guides and application recipes, with exact contracts in PHPDoc.
+Practical guides and examples for page responses, shared props, and form validation.
 
 - 📚 [Installation guide](https://github.com/yii2-extensions/inertia/blob/main/docs/installation.md): Composer,
   bootstrap, CSRF, and frontend setup.
@@ -104,6 +235,7 @@ the [changelog](CHANGELOG.md).
 ## Package information
 
 [![PHP](https://img.shields.io/badge/%3E%3D8.3-777BB4.svg?style=for-the-badge&logo=php&logoColor=white)](https://www.php.net/releases/8.3/en.php)
+[![Yii 2.0.55+](https://img.shields.io/badge/%3E%3D2.0.55-0073AA.svg?style=for-the-badge&logo=yii&logoColor=white)](https://github.com/yiisoft/yii2/releases/tag/2.0.55)
 [![Yii 22.0.x](https://img.shields.io/badge/22.0.x-0073AA.svg?style=for-the-badge&logo=yii&logoColor=white)](https://github.com/yiisoft/yii2/tree/22.0)
 [![Latest Stable Version](https://img.shields.io/packagist/v/yii2-extensions/inertia.svg?style=for-the-badge&logo=packagist&logoColor=white&label=Stable)](https://packagist.org/packages/yii2-extensions/inertia)
 [![Total Downloads](https://img.shields.io/packagist/dt/yii2-extensions/inertia.svg?style=for-the-badge&logo=composer&logoColor=white&label=Downloads)](https://packagist.org/packages/yii2-extensions/inertia)

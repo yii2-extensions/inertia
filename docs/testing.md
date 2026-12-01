@@ -77,35 +77,15 @@ need a fresh mutation run merely because documentation or skill instructions cha
 
 ## Repository quality checks
 
-Make the CLI tools used by the shared quality workflow available on `PATH`: actionlint with its ShellCheck helper,
-codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint. Run all checks:
+CI runs actionlint, codespell, EditorConfig Checker, markdownlint-cli2, Prettier and yamllint through the shared
+[yii2-framework/actions](https://github.com/yii2-framework/actions) quality workflow. The repository's formatting rules
+stay in `.editorconfig`.
 
-```bash
-composer quality
-```
-
-Each tool also has its own script:
+Make actionlint and ShellCheck available on `PATH` to lint workflows locally.
 
 ```bash
 composer actionlint
-composer codespell
-composer editorconfig-checker
-composer markdownlint
-composer prettier
-composer yamllint
 ```
-
-The linter configuration lives in `.github/linters`, and the Prettier configuration in `.prettierrc.json` and
-`.prettierignore`. CI uses the same files.
-
-Run Prettier, EditorConfig Checker and markdownlint together on edited text, including new guides and hidden skill
-discovery paths. Prettier uses two spaces for Markdown; numbered items with multiline continuations can produce
-three-space indentation and fail EditorConfig. Prefer unnested bullets or separate paragraphs for long steps, then rerun
-all three checks after formatting.
-
-Validate relative link targets/anchors and symlink targets. When links refer to unpublished work, distinguish the local
-source from published availability. Do not claim a site build or public skill download until the coordinating
-documentation build has produced and checked them.
 
 ## Static analysis (PHPStan)
 
@@ -125,27 +105,16 @@ composer tests
 
 ## Workflow security checks
 
-Make zizmor and Gitleaks available on `PATH`. Audit the current workflow files with the same pedantic persona used by
-the shared security workflow:
+CI runs zizmor and Gitleaks through the shared security workflow. Gitleaks uses its default rules. The Gitleaks scan
+requires `GITLEAKS_LICENSE` in the workflow.
+
+Make zizmor available on `PATH` to audit the workflows locally with the same pedantic persona.
 
 ```bash
 composer zizmor
 ```
 
-Scan Git history for secrets with the repository's Gitleaks configuration:
-
-```bash
-composer gitleaks
-```
-
-Run both checks. Findings make the command fail; inspect them rather than disabling the checks.
-
-```bash
-composer security
-```
-
-Zizmor needs GitHub API access for its online audits. If the tool runs offline, report that limit separately. To request
-an offline audit explicitly:
+Zizmor needs GitHub API access for its online audits. Use the offline flag to run without API access.
 
 ```bash
 composer zizmor -- --offline
@@ -186,8 +155,10 @@ composer validate --strict
 composer check-platform-reqs
 ```
 
-CI tests PHP 8.3, 8.4, and 8.5 with `gd` and `intl`. The PHP suite uses PHPUnit 12.5 and the installed Yii 22/core
-revisions. Keep an application lockfile when verifying an integration; this library's lockfile is ignored.
+CI runs PHPUnit on PHP 8.3, 8.4, 8.5, and 8.6 with `gd`, `intl`, and `sodium`. CI ignores Composer platform requirements
+only when installing dependencies on PHP 8.6. Each job runs against Yii 2.0.55 and 22.0.x-dev. The PHP suite uses
+PHPUnit 12.5 and the installed Yii/core revisions. Keep an application lockfile when verifying an integration; this
+library's lockfile is ignored.
 
 ## Application checks
 

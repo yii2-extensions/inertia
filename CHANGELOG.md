@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## 0.6.3 Under development
 
 - docs: align `README.md` badges and Security section with the standard, add skill prompts and contracts, and add Scorecard.
+- feat: support Yii `2.0.55`, verify both Yii lines and PHP `8.6` with shared workflows `v2.0.8`, and add a billing example to `README.md`.
 
 ## 0.6.2 October 23, 2026
 

@@ -43,11 +43,15 @@ class Request extends \yii\web\Request
     {
         $token = $this->headers->get($this->csrfHeader);
 
+        if (!is_string($token)) {
+            return null;
+        }
+
         if (!$this->enableCookieValidation) {
             return $token;
         }
 
-        $data = Yii::$app->getSecurity()->validateData($token ?? '', $this->cookieValidationKey);
+        $data = Yii::$app->getSecurity()->validateData($token, $this->cookieValidationKey);
 
         if ($data === false) {
             return null;

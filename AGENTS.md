@@ -1,8 +1,9 @@
 # Inertia repository guide
 
-This repository is `yii2-extensions/inertia`, the Yii 22 adapter for `php-forge/inertia`. Read `composer.json`, Git
-status/diff, and the relevant guide before editing. Runtime requirements are PHP >=8.3, Yii `^22.0@dev`, and core
-`^0.5`. Do not widen support to Yii 2.0.x or copy newer core signatures without implementing and verifying support.
+This repository is `yii2-extensions/inertia`, the Yii adapter for `php-forge/inertia`. Read `composer.json`, Git
+status/diff, and the relevant guide before editing. Runtime requirements are PHP >=8.3, Yii `~2.0.55 || ^22.0@dev`, and
+core `^0.5`. CI verifies both Yii lines; keep changes working on each. Do not lower the Yii 2.0 floor or copy newer core
+signatures without implementing and verifying support.
 
 Application integration guidance belongs to `skills/yii2-inertia-integration/SKILL.md`. Client discovery paths link to
 that source; do not maintain client-specific instruction copies. Human guides live in `docs/`, and exact contracts live
@@ -15,10 +16,11 @@ unrelated runtime issues rather than expanding a documentation task into a behav
 Use `TestWith` for simple datasets and `DataProviderExternal` with separate data classes for reusable datasets; do not
 define provider methods inside test classes.
 
-Use `docs/testing.md` for PHPUnit, examples, static analysis, dependencies, and formatting commands. Run Prettier,
-EditorConfig, and Markdownlint together on edited text; numbered-list continuations must satisfy the two-space Markdown
-indentation. Add visible changes at the end of the current unreleased section in `CHANGELOG.md`. Keep migration
-instructions tied to actual released changes.
+Use `docs/testing.md` for PHPUnit, examples, static analysis, and dependency commands. Prettier, EditorConfig Checker,
+and Markdownlint run in CI through the shared quality workflow, and their configuration is not in this repository;
+edited text must pass all three, and numbered-list continuations must satisfy the two-space Markdown indentation. Add
+visible changes at the end of the current unreleased section in `CHANGELOG.md`. Keep migration instructions tied to
+actual released changes.
 
 The documentation site consumes the package sources. Coordinate its catalog/navigation separately; do not edit shared
 site outputs or configuration as part of a package-only task. Skill discovery, native activation, and functional

@@ -1,7 +1,7 @@
 # AI assistance
 
 The package owns [`skills/yii2-inertia-integration/SKILL.md`](../skills/yii2-inertia-integration/SKILL.md). It guides
-agents through the Yii 22 integration: bootstrap, views, props, validation flashes, signed CSRF cookies, response
+agents through the Yii integration: bootstrap, views, props, validation flashes, signed CSRF cookies, response
 normalization, observers, and migration. Installing the skill does not install PHP dependencies or a frontend.
 
 ## Install in an application
