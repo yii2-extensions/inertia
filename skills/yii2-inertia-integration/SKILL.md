@@ -1,16 +1,17 @@
 ---
 name: yii2-inertia-integration
-description: Configure, troubleshoot, or migrate yii2-extensions/inertia in a Yii 22 application, including root views, props, validation flashes, signed CSRF cookies, redirects, and observers. Use for this PHP adapter; exclude Laravel adapters and frontend-only Inertia tasks.
+description: Configure, troubleshoot, or migrate yii2-extensions/inertia in a Yii 2.0.55+ or Yii 22 application, including root views, props, validation flashes, signed CSRF cookies, redirects, and observers. Use for this PHP adapter; exclude Laravel adapters and frontend-only Inertia tasks.
 license: BSD-3-Clause
 metadata:
-  source: https://github.com/yii2-extensions/inertia
+    source: https://github.com/yii2-extensions/inertia
 ---
 
-# Integrate Inertia with Yii 22
+# Integrate Inertia with Yii
 
 Inspect the application's entry script, Composer requirements/lock, merged web configuration, request subclass, frontend
-entry, and installed adapter/core versions. This adapter's 0.6 line requires PHP >=8.3, Yii `^22.0@dev`, and
-`php-forge/inertia ^0.5`. Do not claim Yii 2.0.x compatibility or widen constraints as an installation workaround.
+entry, and installed adapter/core versions. This adapter's 0.6 line requires PHP >=8.3, Yii `~2.0.55 || ^22.0@dev` in
+the installed `composer.json`, and `php-forge/inertia ^0.5`; releases up to 0.6.2 require Yii 22. Do not claim
+compatibility below Yii 2.0.55 or widen constraints as an installation workaround.
 Installing this skill does not install the adapter, select a JavaScript framework, or build assets.
 
 ## Consult the relevant guide

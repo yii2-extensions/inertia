@@ -3,7 +3,7 @@
 ## Requirements
 
 - PHP 8.3 or later, with the extensions required by Composer's resolved dependencies.
-- `yiisoft/yii2` `^22.0@dev`. Yii 2.0.x, including 2.0.55, is not declared compatible.
+- Yii 2.0.55 or a later 2.0 patch, or Yii 22.0 (`yiisoft/yii2` `~2.0.55 || ^22.0@dev`).
 - Composer. The adapter installs `php-forge/inertia` `^0.5` and `psr/event-dispatcher` `^1.0` automatically.
 - An application-owned Inertia JavaScript client and build for interactive pages.
 
@@ -12,21 +12,28 @@ The application lockfile records the exact Yii development revision.
 
 ## Install the adapter
 
-In an existing Yii 22 application:
+Yii 2.0 uses Bower asset packages, and Composer reads repositories only from the application's own `composer.json`. If
+a Yii 2.0 application does not already configure a source for them, add Asset Packagist before installing:
+
+```bash
+composer config repositories.asset-packagist composer https://asset-packagist.org
+```
+
+In an existing Yii 2.0.55 or Yii 22 application:
 
 ```bash
 composer require yii2-extensions/inertia:^0.6
 composer check-platform-reqs
 ```
 
-For an application whose root requirements do not yet allow the Yii development line, declare it explicitly:
+To use Yii 22 while it is a development branch, allow that version in the application root:
 
 ```bash
 composer require yiisoft/yii2:^22.0@dev yii2-extensions/inertia:^0.6
 ```
 
-Review Composer's proposed dependency changes if the application currently requires Yii 2.0.x. Changing a constraint
-alone does not migrate that application. There is no need to lower the application's global `minimum-stability`.
+Moving an application from Yii 2.0 to Yii 22 is a framework migration; changing a constraint alone does not perform it.
+There is no need to lower the application's global `minimum-stability`.
 Authorize `yiisoft/yii2-composer` in the application only if its installation needs that Composer plugin; the adapter's
 own `allow-plugins` setting does not propagate to consumers.
 
