@@ -105,8 +105,8 @@ composer tests
 
 ## Workflow security checks
 
-CI runs zizmor and Gitleaks through the shared security workflow. Gitleaks uses its default rules and the allowlist in
-`.github/linters/.gitleaks.toml`. The Gitleaks scan requires `GITLEAKS_LICENSE` in the workflow.
+CI runs zizmor and Gitleaks through the shared security workflow. Gitleaks uses its default rules. The Gitleaks scan
+requires `GITLEAKS_LICENSE` in the workflow.
 
 Make zizmor available on `PATH` to audit the workflows locally with the same pedantic persona.
 
