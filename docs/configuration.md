@@ -95,6 +95,13 @@ response serialization. A version conflict, prop-resolution error, or observer e
 serialization failure can occur after consumption. An application without a session component supplies empty errors and
 flash data.
 
+The adapter reads flashes only from an active session, from a session whose ID the request carries, as reported by
+`yii\web\Session::getHasSessionId()`, or from a session configured without cookies. Otherwise, as on a first visit
+without a session cookie, the page has empty errors and no `flash` field, and rendering starts no session and sends no
+session cookie. A flash set earlier in the same request has already opened the session, so it is delivered. A session
+that uses cookies but receives its ID another way must report it through `getHasSessionId()` (override it or call
+`setHasSessionId()`), as Yii's `User` component also requires.
+
 ## CSRF protection
 
 Use the request configuration in [installation](installation.md#register-the-integration). The adapter uses `XSRF-TOKEN`

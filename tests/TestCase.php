@@ -9,7 +9,7 @@ use Yii;
 use yii\helpers\Json;
 use yii\inertia\tests\support\ApplicationFactory;
 use yii\inertia\tests\support\stub\MockerFunctions;
-use yii\web\Response;
+use yii\web\{Response, Session};
 
 use function preg_match;
 
@@ -112,8 +112,15 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
     protected function prepareInertiaRequest(string $method = 'GET'): void
     {
         $_SERVER['REQUEST_METHOD'] = strtoupper($method);
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia', 'true');
-        Yii::$app->getRequest()->getHeaders()->set('X-Requested-With', 'XMLHttpRequest');
+
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia', 'true');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Requested-With', 'XMLHttpRequest');
     }
 
     /**
@@ -123,8 +130,12 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
      */
     protected function setAbsoluteUrl(string $url): void
     {
-        Yii::$app->getRequest()->setHostInfo('https://example.test');
-        Yii::$app->getRequest()->setUrl($url);
+        Yii::$app
+            ->getRequest()
+            ->setHostInfo('https://example.test');
+        Yii::$app
+            ->getRequest()
+            ->setUrl($url);
     }
 
     protected function setUp(): void
@@ -134,7 +145,26 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         MockerFunctions::reset();
 
         $this->mockWebApplication();
+
         $_SERVER['REQUEST_METHOD'] = 'GET';
+    }
+
+    /**
+     * Closes the current session and replaces the session component, as the next request of the same visitor would.
+     *
+     * @param bool $withCookie Whether the next request carries the session cookie.
+     */
+    protected function startNextSessionRequest(bool $withCookie = true): void
+    {
+        $session = Yii::$app->getSession();
+
+        $session->close();
+
+        if ($withCookie) {
+            $_COOKIE[$session->getName()] = $session->getId();
+        }
+
+        Yii::$app->set('session', ['class' => Session::class]);
     }
 
     protected function tearDown(): void
@@ -142,6 +172,11 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
         parent::tearDown();
 
         $this->destroyApplication();
+
+        // the next test is a new visitor, without the session cookie or session ID of this one.
+        $_COOKIE = [];
+
+        session_id('');
     }
 
     /**

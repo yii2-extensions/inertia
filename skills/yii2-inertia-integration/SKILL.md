@@ -102,6 +102,10 @@ These look like bugs and are adapter contracts; do not "fix" them in package or 
 - An `errors` flash with another shape throws `InvalidConfigException`; an empty field key throws the core
   `InvalidPageInputException`. The rejected flash stays available in the current request and expires on the next one. A
   `409` version conflict leaves every flash unconsumed.
+- Flashes are read only from an active session, a request carrying the session ID (`Session::getHasSessionId()`), or a
+  session without cookies. Otherwise, as on a first visit without a session cookie, the page gets empty errors and no
+  `flash`, and rendering starts no session. A session that uses cookies but receives its ID another way must report it
+  through `getHasSessionId()`.
 - `share('user.name', ...)` builds a nested shared array, but a page prop named `user` replaces the whole shared `user`.
 - `getVersion()` returns an empty string when no version is configured. `Inertia::location()` answers an ordinary
   request with a `302` redirect and an Inertia request with `409` and `X-Inertia-Location`.
