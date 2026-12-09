@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\{DataProviderExternal, TestWith};
 use RuntimeException;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\helpers\Json;
 use yii\inertia\{Inertia, Manager};
 use yii\inertia\tests\providers\ManagerProvider;
 use yii\inertia\tests\support\RecordingDispatcher;
@@ -28,8 +29,14 @@ final class ManagerTest extends TestCase
     public function testAdapterRejectsInvalidErrorFlashStructuresWithoutConsumingThem(): void
     {
         $invalidErrors = [
-            'scalar' => ['Invalid', 'The Inertia error flash must be an array.'],
-            'numeric key' => [[0 => 'Invalid'], 'Inertia error keys must be strings.'],
+            'scalar' => [
+                'Invalid',
+                'The Inertia error flash must be an array.',
+            ],
+            'numeric key' => [
+                [0 => 'Invalid'],
+                'Inertia error keys must be strings.',
+            ],
             'non-string value' => [
                 ['email' => 42],
                 'Inertia errors must contain strings or lists of strings.',
@@ -39,13 +46,20 @@ final class ManagerTest extends TestCase
                 'Inertia errors must contain strings or lists of strings.',
             ],
             'non-string message' => [
-                ['email' => ['Invalid', 42]],
+                [
+                    'email' => [
+                        'Invalid',
+                        42,
+                    ],
+                ],
                 'Inertia error message lists must contain only strings.',
             ],
         ];
 
         foreach ($invalidErrors as $case => [$errors, $expectedMessage]) {
-            Yii::$app->getSession()->setFlash('errors', $errors);
+            Yii::$app
+                ->getSession()
+                ->setFlash('errors', $errors);
 
             try {
                 Inertia::render('Dashboard');
@@ -129,7 +143,10 @@ final class ManagerTest extends TestCase
 
         $manager->eventDispatcher = $dispatcher;
 
-        $manager->render('Settings', ['settings' => ['theme' => 'dark']]);
+        $manager->render(
+            'Settings',
+            ['settings' => ['theme' => 'dark']],
+        );
 
         self::assertCount(
             1,
@@ -161,7 +178,6 @@ final class ManagerTest extends TestCase
         $manager = $this->manager();
 
         $manager->share('auth.user', ['id' => 7]);
-
         $manager->flushShared();
 
         self::assertSame(
@@ -274,9 +290,7 @@ final class ManagerTest extends TestCase
             'The rejected flash should remain available in the current request.',
         );
 
-        $session->close();
-
-        Yii::$app->set('session', ['class' => Session::class]);
+        $this->startNextSessionRequest();
 
         $page = $this->extractPage(Inertia::render('Dashboard'));
 
@@ -306,7 +320,10 @@ final class ManagerTest extends TestCase
         $originalPost = $_POST;
 
         if ($source === 'header') {
-            Yii::$app->getRequest()->getHeaders()->set('X-Http-Method-Override', 'BAD METHOD');
+            Yii::$app
+                ->getRequest()
+                ->getHeaders()
+                ->set('X-Http-Method-Override', 'BAD METHOD');
         } else {
             $_POST['_method'] = 'BAD METHOD';
         }
@@ -321,7 +338,9 @@ final class ManagerTest extends TestCase
             } else {
                 $response = new Response(['statusCode' => 302]);
 
-                $response->getHeaders()->set('Location', '/target');
+                $response
+                    ->getHeaders()
+                    ->set('Location', '/target');
                 $manager->normalizeResponse($response);
             }
 
@@ -359,7 +378,9 @@ final class ManagerTest extends TestCase
 
         $request = new Request();
 
-        $request->getHeaders()->set('X-Inertia', 'true');
+        $request
+            ->getHeaders()
+            ->set('X-Inertia', 'true');
 
         self::assertTrue(
             $manager->isInertiaRequest($request),
@@ -386,7 +407,9 @@ final class ManagerTest extends TestCase
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/dashboard');
 
-        $response = $this->manager()->location(['/login']);
+        $response = $this
+            ->manager()
+            ->location(['/login']);
 
         self::assertSame(
             409,
@@ -419,7 +442,9 @@ final class ManagerTest extends TestCase
     {
         $this->setAbsoluteUrl('/dashboard');
 
-        $response = $this->manager()->location('/login');
+        $response = $this
+            ->manager()
+            ->location('/login');
 
         self::assertSame(
             302,
@@ -460,7 +485,12 @@ final class ManagerTest extends TestCase
             'An Inertia response should contain the core page.',
         );
         self::assertSame(
-            ['settings' => ['prop' => 'settings', 'expiresAt' => 1_720_000_060_000]],
+            [
+                'settings' => [
+                    'prop' => 'settings',
+                    'expiresAt' => 1_720_000_060_000,
+                ],
+            ],
             $response->data->onceProps(),
             'The configured protocol clock should resolve once-prop expiration metadata.',
         );
@@ -474,7 +504,10 @@ final class ManagerTest extends TestCase
 
         $manager->version = 'new';
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Version', 'old');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Version', 'old');
 
         $response = $manager->render('Dashboard');
 
@@ -484,7 +517,10 @@ final class ManagerTest extends TestCase
             'The first result must be a version conflict.',
         );
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Version', 'new');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Version', 'new');
 
         $response = $manager->render('Dashboard');
 
@@ -519,7 +555,10 @@ final class ManagerTest extends TestCase
     {
         $this->prepareInertiaRequest('PATCH');
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia', ' TRUE ');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia', ' TRUE ');
 
         $manager = $this->manager();
 
@@ -555,9 +594,13 @@ final class ManagerTest extends TestCase
         $response = new Response();
 
         $response->setStatusCode(302);
-        $response->getHeaders()->set('Location', '/login');
+        $response
+            ->getHeaders()
+            ->set('Location', '/login');
 
-        $this->manager()->normalizeResponse($response);
+        $this
+            ->manager()
+            ->normalizeResponse($response);
 
         self::assertSame(
             302,
@@ -583,9 +626,13 @@ final class ManagerTest extends TestCase
         $response = Yii::$app->getResponse();
 
         $response->setStatusCode(302);
-        $response->getHeaders()->set('Location', '');
+        $response
+            ->getHeaders()
+            ->set('Location', '');
 
-        $this->manager()->normalizeResponse($response);
+        $this
+            ->manager()
+            ->normalizeResponse($response);
 
         self::assertSame(
             303,
@@ -609,9 +656,13 @@ final class ManagerTest extends TestCase
         $request->setHostInfo('https://example.test:8443');
         $request->setUrl('/posts/42?tab=main');
 
-        $response = Yii::$app->getResponse()->redirect($target);
+        $response = Yii::$app
+            ->getResponse()
+            ->redirect($target);
 
-        $this->manager()->normalizeResponse($response);
+        $this
+            ->manager()
+            ->normalizeResponse($response);
 
         self::assertSame(
             $status,
@@ -636,11 +687,20 @@ final class ManagerTest extends TestCase
     {
         $this->prepareInertiaRequest('PUT');
         $this->setAbsoluteUrl($requestUrl);
-        $response = Yii::$app->getResponse()->redirect('next');
 
-        $this->manager()->normalizeResponse($response);
+        $response = Yii::$app
+            ->getResponse()
+            ->redirect('next');
 
-        self::assertSame($expected, $response->getHeaders()->get('Location'));
+        $this
+            ->manager()
+            ->normalizeResponse($response);
+
+        self::assertSame(
+            $expected,
+            $response->getHeaders()->get('Location'),
+            'The Location header should match the expected value.',
+        );
     }
 
     public function testPartialReloadHeadersAreForwardedToCore(): void
@@ -648,7 +708,9 @@ final class ManagerTest extends TestCase
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/dashboard');
 
-        $headers = Yii::$app->getRequest()->getHeaders();
+        $headers = Yii::$app
+            ->getRequest()
+            ->getHeaders();
 
         $headers->set('X-Inertia-Partial-Component', 'Dashboard');
         $headers->set('X-Inertia-Partial-Data', 'stats');
@@ -656,17 +718,19 @@ final class ManagerTest extends TestCase
         $unrequestedResolved = false;
 
         $page = $this->extractPage(
-            $this->manager()->render(
-                'Dashboard',
-                [
-                    'stats' => static fn(): array => ['visits' => 42],
-                    'unrequested' => static function () use (&$unrequestedResolved): array {
-                        $unrequestedResolved = true;
+            $this
+                ->manager()
+                ->render(
+                    'Dashboard',
+                    [
+                        'stats' => static fn(): array => ['visits' => 42],
+                        'unrequested' => static function () use (&$unrequestedResolved): array {
+                            $unrequestedResolved = true;
 
-                        return ['secret'];
-                    },
-                ],
-            ),
+                            return ['secret'];
+                        },
+                    ],
+                ),
         );
 
         $props = $page['props'];
@@ -702,7 +766,12 @@ final class ManagerTest extends TestCase
 
         $manager->pageObserver = new ResolvedPageObserver(
             static function (array $payload, array $sharedKeys) use (&$observed): void {
-                self::assertArrayHasKey('component', $payload, 'The observer must receive the resolved component.');
+                self::assertArrayHasKey(
+                    'component',
+                    $payload,
+                    'The observer must receive the resolved component.',
+                );
+
                 $observed[] = [$payload['component'], $sharedKeys];
             },
         );
@@ -714,7 +783,16 @@ final class ManagerTest extends TestCase
         $manager->render('Visit');
 
         self::assertSame(
-            [['Initial', ['user']], ['Visit', ['user']]],
+            [
+                [
+                    'Initial',
+                    ['user'],
+                ],
+                [
+                    'Visit',
+                    ['user'],
+                ],
+            ],
             $observed,
             'Both response modes must notify the portable observer once with resolved shared keys.',
         );
@@ -730,7 +808,10 @@ final class ManagerTest extends TestCase
         $originalPost = $_POST;
 
         if ($source === 'header') {
-            Yii::$app->getRequest()->getHeaders()->set('X-Http-Method-Override', 'PROPFIND');
+            Yii::$app
+                ->getRequest()
+                ->getHeaders()
+                ->set('X-Http-Method-Override', 'PROPFIND');
         } else {
             $_POST['_method'] = 'PROPFIND';
         }
@@ -787,13 +868,60 @@ final class ManagerTest extends TestCase
         );
     }
 
+    public function testRenderDeliversFlashSetInCurrentRequestWithoutSessionCookie(): void
+    {
+        $this->prepareInertiaRequest();
+        $this->setAbsoluteUrl('/dashboard');
+
+        $session = Yii::$app->getSession();
+
+        $session->setFlash('success', 'Profile saved.');
+
+        self::assertFalse(
+            $session->getHasSessionId(),
+            'The request must not carry a session cookie.',
+        );
+
+        $response = $this
+            ->manager()
+            ->render('Dashboard');
+
+        self::assertJsonStringEqualsJsonString(
+            <<<JSON
+            {
+                "component": "Dashboard",
+                "props": {
+                    "errors": {}
+                },
+                "url": "/dashboard",
+                "version": "",
+                "flash": {
+                    "success": "Profile saved."
+                }
+            }
+            JSON,
+            Json::encode($response->data),
+            'The flash must reach the top-level flash field.',
+        );
+        self::assertSame(
+            [],
+            $session->getAllFlashes(false),
+            'The delivered flash must be consumed.',
+        );
+    }
+
     public function testRenderForwardsErrorBagHeader(): void
     {
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/login');
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Error-Bag', 'login');
-        Yii::$app->getSession()->setFlash('errors', ['email' => 'Invalid credentials.']);
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Error-Bag', 'login');
+        Yii::$app
+            ->getSession()
+            ->setFlash('errors', ['email' => 'Invalid credentials.']);
 
         $page = $this->extractPage($this->manager()->render('Login'));
 
@@ -811,12 +939,46 @@ final class ManagerTest extends TestCase
         );
     }
 
+    public function testRenderInitialPageWithoutSessionCookieLeavesSessionInactive(): void
+    {
+        $this->setAbsoluteUrl('/dashboard');
+
+        $page = $this->extractPage($this->manager()->render('Dashboard'));
+
+        $props = $page['props'];
+
+        self::assertArrayHasKey(
+            'errors',
+            $props,
+            'The page should contain its errors prop.',
+        );
+        self::assertSame(
+            [],
+            $props['errors'],
+            'Errors must be empty.',
+        );
+        self::assertArrayNotHasKey(
+            'flash',
+            $page,
+            'The page must omit the flash field.',
+        );
+        self::assertFalse(
+            Yii::$app->getSession()->getIsActive(),
+            'Rendering must not start a session.',
+        );
+    }
+
     public function testRenderMapsInertiaPageResultToJsonResponse(): void
     {
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/dashboard');
 
-        $response = $this->manager()->render('Dashboard', ['answer' => 42]);
+        $response = $this
+            ->manager()
+            ->render(
+                'Dashboard',
+                ['answer' => 42],
+            );
 
         self::assertSame(
             200,
@@ -912,7 +1074,10 @@ final class ManagerTest extends TestCase
         $headers->set('Vary', 'Accept-Encoding');
         $headers->add('Vary', 'Accept-Language, x-inertia');
 
-        $response = $this->manager()->render('Dashboard');
+        $response = $this
+            ->manager(
+
+            )->render('Dashboard');
 
         self::assertSame(
             'Accept-Encoding, Accept-Language, x-inertia',
@@ -925,9 +1090,14 @@ final class ManagerTest extends TestCase
     {
         $this->setAbsoluteUrl('/dashboard');
 
-        Yii::$app->getResponse()->getHeaders()->set('Vary', 'Accept-Encoding');
+        Yii::$app
+            ->getResponse()
+            ->getHeaders()
+            ->set('Vary', 'Accept-Encoding');
 
-        $response = $this->manager()->render('Dashboard');
+        $response = $this
+            ->manager()
+            ->render('Dashboard');
 
         self::assertSame(
             'Accept-Encoding, X-Inertia',
@@ -944,7 +1114,10 @@ final class ManagerTest extends TestCase
 
         $manager->rootView = '@tests/data/views/custom-app.php';
 
-        $response = $manager->render('Dashboard', viewData: ['title' => 'Custom title']);
+        $response = $manager->render(
+            'Dashboard',
+            viewData: ['title' => 'Custom title'],
+        );
 
         self::assertStringContainsString(
             '<title>Custom title</title>',
@@ -958,13 +1131,15 @@ final class ManagerTest extends TestCase
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/profile');
 
-        Yii::$app->getSession()->setFlash(
-            'errors',
-            [
-                'email' => 'Invalid email.',
-                'name' => ['Name is required.', 'Name is too short.'],
-            ],
-        );
+        Yii::$app
+            ->getSession()
+            ->setFlash(
+                'errors',
+                [
+                    'email' => 'Invalid email.',
+                    'name' => ['Name is required.', 'Name is too short.'],
+                ],
+            );
 
         $page = $this->extractPage($this->manager()->render('Profile'));
 
@@ -976,7 +1151,10 @@ final class ManagerTest extends TestCase
         self::assertSame(
             [
                 'email' => 'Invalid email.',
-                'name' => ['Name is required.', 'Name is too short.'],
+                'name' => [
+                    'Name is required.',
+                    'Name is too short.',
+                ],
             ],
             (array) $page['props']['errors'],
             'The adapter should retain string and list messages for every error key.',
@@ -985,12 +1163,99 @@ final class ManagerTest extends TestCase
 
     public function testRenderPreservesVaryWildcard(): void
     {
-        Yii::$app->getResponse()->getHeaders()->set('Vary', '*');
+        Yii::$app
+            ->getResponse()
+            ->getHeaders()
+            ->set('Vary', '*');
 
         self::assertSame(
             '*',
             $this->manager()->render('Dashboard')->getHeaders()->get('Vary'),
             'A Vary wildcard must remain valid without extra field names.',
+        );
+    }
+
+    public function testRenderReadsFlashesFromSessionWithoutCookies(): void
+    {
+        $useCookies = ini_get('session.use_cookies');
+        $useOnlyCookies = ini_get('session.use_only_cookies');
+
+        try {
+            Yii::$app->set('session', ['class' => Session::class, 'useCookies' => false]);
+            Yii::$app
+                ->getSession()
+                ->setFlash('success', 'Profile saved.');
+            Yii::$app
+                ->getSession()
+                ->close();
+            Yii::$app->set('session', ['class' => Session::class, 'useCookies' => false]);
+
+            $session = Yii::$app->getSession();
+
+            self::assertFalse(
+                $session->getHasSessionId(),
+                'A session without cookies must not report a request session ID.',
+            );
+
+            $this->prepareInertiaRequest();
+            $this->setAbsoluteUrl('/dashboard');
+
+            $page = $this->extractPage($this->manager()->render('Dashboard'));
+
+            self::assertSame(
+                ['success' => 'Profile saved.'],
+                (array) ($page['flash'] ?? null),
+                'The stored flash must reach the top-level flash field.',
+            );
+            self::assertTrue(
+                $session->getIsActive(),
+                'The session must be opened to read its flashes.',
+            );
+        } finally {
+            Yii::$app
+                ->getSession()
+                ->close();
+
+            ini_set('session.use_cookies', (string) $useCookies);
+            ini_set('session.use_only_cookies', (string) $useOnlyCookies);
+        }
+    }
+
+    #[DataProviderExternal(ManagerProvider::class, 'sessionIdStates')]
+    public function testRenderReadsStoredFlashesOnlyWhenRequestCarriesSessionId(
+        bool $cookie,
+        bool|null $hasSessionId,
+        string $expectedPage,
+        bool $expectedActive,
+    ): void {
+        Yii::$app
+            ->getSession()
+            ->setFlash('success', 'Profile saved.');
+
+        $this->startNextSessionRequest($cookie);
+
+        $session = Yii::$app->getSession();
+
+        if ($hasSessionId !== null) {
+            $session->setHasSessionId($hasSessionId);
+        }
+
+        $this->prepareInertiaRequest();
+        $this->setAbsoluteUrl('/dashboard');
+
+        $response = $this
+            ->manager()
+            ->render('Dashboard');
+
+        self::assertJsonStringEqualsJsonString(
+            $expectedPage,
+            Json::encode($response->data),
+            'The page object must match the session state.',
+        );
+        self::assertSame(
+            $expectedActive,
+            $session->getIsActive(),
+            'Only a request with a session ID may start the session.',
         );
     }
 
@@ -1028,7 +1293,11 @@ final class ManagerTest extends TestCase
         $manager->id = 'portal"&';
         $value = '</script><script>alert("prop")</script>';
 
-        $response = $manager->render('Dashboard', ['value' => $value]);
+        $response = $manager->render(
+            'Dashboard',
+            ['value' => $value],
+        );
+
         $document = new DOMDocument();
 
         self::assertIsString(
@@ -1042,6 +1311,7 @@ final class ManagerTest extends TestCase
         );
 
         $document->loadHTML($response->content);
+
         $scripts = $document->getElementsByTagName('script');
 
         self::assertCount(
@@ -1082,7 +1352,10 @@ final class ManagerTest extends TestCase
         $manager->share('auth.user.name', 'Shared name');
 
         $page = $this->extractPage(
-            $manager->render('Dashboard', ['auth' => ['user' => ['name' => 'Page name']]]),
+            $manager->render(
+                'Dashboard',
+                ['auth' => ['user' => ['name' => 'Page name']]],
+            ),
         );
 
         $props = $page['props'];
@@ -1174,11 +1447,15 @@ final class ManagerTest extends TestCase
         $response = Yii::$app->getResponse();
 
         $response->setStatusCode(302);
-        $response->getHeaders()->set('Location', $target);
+        $response
+            ->getHeaders()
+            ->set('Location', $target);
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->manager()->normalizeResponse($response);
+        $this
+            ->manager()
+            ->normalizeResponse($response);
     }
 
     public function testThrowPropResolutionExceptionWhenPropFailsWithoutExpiringFlashes(): void
@@ -1189,12 +1466,14 @@ final class ManagerTest extends TestCase
         $session->setFlash('notice', 'Retry the page.');
 
         try {
-            $this->manager()->render(
-                'Dashboard',
-                [
-                    'broken' => static fn(): never => throw new RuntimeException('prop failed'),
-                ],
-            );
+            $this
+                ->manager()
+                ->render(
+                    'Dashboard',
+                    [
+                        'broken' => static fn(): never => throw new RuntimeException('prop failed'),
+                    ],
+                );
 
             self::fail(
                 'A failed prop must propagate its exception.',
@@ -1207,8 +1486,7 @@ final class ManagerTest extends TestCase
             );
         }
 
-        $session->close();
-        Yii::$app->set('session', ['class' => Session::class]);
+        $this->startNextSessionRequest();
 
         $page = $this->extractPage($this->manager()->render('Dashboard'));
 
@@ -1238,7 +1516,9 @@ final class ManagerTest extends TestCase
             },
         );
 
-        Yii::$app->getSession()->setFlash('success', 'Profile saved.');
+        Yii::$app
+            ->getSession()
+            ->setFlash('success', 'Profile saved.');
 
         try {
             $manager->render('Dashboard');
@@ -1264,7 +1544,10 @@ final class ManagerTest extends TestCase
     {
         $this->prepareInertiaRequest();
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Version', 'old');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Version', 'old');
 
         $observed = false;
 
@@ -1294,8 +1577,13 @@ final class ManagerTest extends TestCase
         $this->prepareInertiaRequest();
         $this->setAbsoluteUrl('/dashboard');
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Version', 'old-version');
-        Yii::$app->getSession()->setFlash('notice', 'Keep me.');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Version', 'old-version');
+        Yii::$app
+            ->getSession()
+            ->setFlash('notice', 'Keep me.');
 
         $manager = $this->manager();
 
@@ -1348,11 +1636,16 @@ final class ManagerTest extends TestCase
     {
         $this->prepareInertiaRequest();
 
-        Yii::$app->getRequest()->getHeaders()->set('X-Inertia-Version', 'old');
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->set('X-Inertia-Version', 'old');
 
         $session = Yii::$app->getSession();
+
         $session->setFlash('errors', ['email' => ['Invalid email.']]);
         $session->setFlash('notice', 'Keep across the asset reload.', false);
+
         $manager = $this->manager();
 
         $manager->version = 'new';
@@ -1363,11 +1656,15 @@ final class ManagerTest extends TestCase
             'An outdated GET must request an asset reload.',
         );
 
-        $session->close();
+        $this->startNextSessionRequest();
 
-        Yii::$app->set('session', ['class' => Session::class]);
-        Yii::$app->getRequest()->getHeaders()->remove('X-Inertia');
-        Yii::$app->getResponse()->clear();
+        Yii::$app
+            ->getRequest()
+            ->getHeaders()
+            ->remove('X-Inertia');
+        Yii::$app
+            ->getResponse()
+            ->clear();
 
         $page = $this->extractPage($manager->render('Dashboard'));
 

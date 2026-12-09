@@ -62,4 +62,66 @@ final class ManagerProvider
             ],
         ];
     }
+
+    /**
+     * Returns how a request reports the session ID, with the expected page object and session state.
+     *
+     * Each case renders after a previous request stored a `success` flash. A `null` session ID flag keeps Yii's
+     * detection from the request cookie; a `bool` flag is set as a worker runtime sets it from the bound PSR-7 request.
+     *
+     * @phpstan-return array<string, array{bool, bool|null, string, bool}>
+     */
+    public static function sessionIdStates(): array
+    {
+        $withFlash = <<<JSON
+        {
+            "component": "Dashboard",
+            "props": {
+                "errors": {}
+            },
+            "url": "/dashboard",
+            "version": "",
+            "flash": {
+                "success": "Profile saved."
+            }
+        }
+        JSON;
+        $withoutFlash = <<<JSON
+        {
+            "component": "Dashboard",
+            "props": {
+                "errors": {}
+            },
+            "url": "/dashboard",
+            "version": ""
+        }
+        JSON;
+
+        return [
+            'request without session cookie' => [
+                false,
+                null,
+                $withoutFlash,
+                false,
+            ],
+            'request with session cookie' => [
+                true,
+                null,
+                $withFlash,
+                true,
+            ],
+            'worker request with session ID' => [
+                false,
+                true,
+                $withFlash,
+                true,
+            ],
+            'worker request without session ID' => [
+                true,
+                false,
+                $withoutFlash,
+                false,
+            ],
+        ];
+    }
 }

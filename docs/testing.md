@@ -165,8 +165,9 @@ library's lockfile is ignored.
 Review the [configuration](configuration.md) and [application recipes](examples.md), then run the consuming
 application's own checks.
 
-`ManagerTest` covers validation/flash lifetime across requests, asset conflicts, page encoding, and response headers;
-`RequestTest` covers signed CSRF handling, and `BootstrapTest` covers write redirects.
+`ManagerTest` covers validation/flash lifetime across requests, guest requests that start no session, asset conflicts,
+page encoding, and response headers; `RequestTest` covers signed CSRF handling, and `BootstrapTest` covers write
+redirects.
 
 For application acceptance, additionally mount the actual client, navigate between two pages, submit a valid and an
 invalid form, inspect the cookie/header exchange, resolve deferred UI, and retry with an outdated asset version. Record

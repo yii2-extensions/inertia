@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.6.4 Under development
 
+- fix: read flashes only when the session is active or the request carries its ID, so `Inertia::render()` starts no session for a guest.
+
 ## 0.6.3 December 1, 2026
 
 - docs: align `README.md` badges and Security section with the standard, add skill prompts and contracts, and add Scorecard.

@@ -14,7 +14,7 @@ use Yii;
 use yii\base\{Component, InvalidConfigException};
 use yii\helpers\{ArrayHelper, Json, Url};
 use yii\inertia\Exception\Message;
-use yii\web\{BadRequestHttpException, Request, Response};
+use yii\web\{BadRequestHttpException, Request, Response, Session};
 
 use function array_is_list;
 use function in_array;
@@ -199,6 +199,10 @@ final class Manager extends Component
      *
      * Returns a JSON page payload for Inertia requests or the initial HTML document for standard browser requests.
      *
+     * Session flashes, including validation errors, are read from an active session, from a session whose ID the
+     * request carries, or from a session that does not use cookies. Otherwise the page has no flash data and no session
+     * is started.
+     *
      * @param string $component Client-side component name.
      * @param array<string, mixed> $props Page-specific props.
      * @param array<string, mixed> $viewData Additional data available to the initial root view.
@@ -283,9 +287,7 @@ final class Manager extends Component
      */
     private function consumeFlashes(): void
     {
-        if (Yii::$app->has('session')) {
-            Yii::$app->getSession()->getAllFlashes(true);
-        }
+        $this->getFlashSession()?->getAllFlashes(true);
     }
 
     /**
@@ -346,6 +348,28 @@ final class Manager extends Component
         array $viewData = [],
     ): Response {
         return $this->mapResultToResponse($result, Yii::$app->getResponse(), $viewData);
+    }
+
+    /**
+     * Returns the session whose flashes the current request can read without starting a session for a new visitor.
+     *
+     * An inactive session is used only when the request carries its ID, as reported by
+     * {@see Session::getHasSessionId()}, or when it does not use cookies, so the adapter never emits a session cookie
+     * for a visitor who has no session.
+     *
+     * @return Session|null Session to read, or `null` when there is no session component or no session to resume.
+     */
+    private function getFlashSession(): Session|null
+    {
+        if (!Yii::$app->has('session')) {
+            return null;
+        }
+
+        $session = Yii::$app->getSession();
+
+        return $session->getIsActive() || $session->getHasSessionId() || $session->getUseCookies() === false
+            ? $session
+            : null;
     }
 
     /**
@@ -458,6 +482,8 @@ final class Manager extends Component
     /**
      * Reads session flashes without consuming them and separates validation errors from other flash data.
      *
+     * Returns empty values without starting a session when {@see getFlashSession()} finds no session to read.
+     *
      * @throws InvalidConfigException if flash keys or validation errors have an unsupported structure.
      *
      * @return array{
@@ -468,13 +494,15 @@ final class Manager extends Component
      */
     private function readFlashes(): array
     {
-        if (!Yii::$app->has('session')) {
+        $session = $this->getFlashSession();
+
+        if ($session === null) {
             return [[], [], []];
         }
 
         $pending = [];
 
-        foreach (Yii::$app->getSession()->getAllFlashes() as $key => $value) {
+        foreach ($session->getAllFlashes() as $key => $value) {
             if (!is_string($key)) {
                 throw new InvalidConfigException(
                     Message::SESSION_FLASH_KEY_INVALID->getMessage(),
