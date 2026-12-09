@@ -1076,7 +1076,6 @@ final class ManagerTest extends TestCase
 
         $response = $this
             ->manager(
-
             )->render('Dashboard');
 
         self::assertSame(
