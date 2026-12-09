@@ -132,7 +132,9 @@ final class Manager extends Component
      */
     public function isInertiaRequest(Request|null $request = null): bool
     {
-        $value = ($request ?? Yii::$app->getRequest())->getHeaders()->get(Header::INERTIA->value);
+        $value = ($request ?? Yii::$app->getRequest())
+            ->getHeaders()
+            ->get(Header::INERTIA->value);
 
         return is_string($value) && in_array(strtolower(trim($value)), ['true', '1'], true);
     }
@@ -215,7 +217,10 @@ final class Manager extends Component
     {
         $request = Yii::$app->getRequest();
 
-        [$errors, $flash, $pending] = $this->readFlashes();
+        // the session is chosen once: a callback that closes it must not leave delivered flashes stored.
+        $session = $this->getFlashSession();
+
+        [$errors, $flash, $pending] = $this->readFlashes($session);
 
         $input = PageInput::create($component, $props, $this->getVersion())
             ->withSharedProps($this->shared)
@@ -228,7 +233,7 @@ final class Manager extends Component
 
         // Retain validated flashes across protocol or callback failures until a page succeeds.
         foreach ($pending as $key => $value) {
-            Yii::$app->getSession()->setFlash($key, $value);
+            $session?->setFlash($key, $value);
         }
 
         $result = $this->getProtocol()->page(
@@ -238,7 +243,8 @@ final class Manager extends Component
 
         if ($result instanceof PageResult) {
             $this->pageObserver?->observe($result->page());
-            $this->consumeFlashes();
+
+            $this->consumeFlashes($session);
         }
 
         return $this->createResponse($result, $viewData);
@@ -277,17 +283,22 @@ final class Manager extends Component
             if (strcasecmp($name, 'Vary') === 0) {
                 $this->mergeVaryHeader($response, $value);
             } else {
-                $response->getHeaders()->set($name, $value);
+                $response
+                    ->getHeaders()
+                    ->set($name, $value);
             }
         }
     }
 
     /**
-     * Consumes every session flash after a page result is rendered.
+     * Consumes every flash of the session the page read them from, after a page result is rendered.
+     *
+     * @param Session|null $session Session selected by {@see getFlashSession()} before the page was built, or `null`
+     * when no session was read.
      */
-    private function consumeFlashes(): void
+    private function consumeFlashes(Session|null $session): void
     {
-        $this->getFlashSession()?->getAllFlashes(true);
+        $session?->getAllFlashes(true);
     }
 
     /**
@@ -331,7 +342,10 @@ final class Manager extends Component
                 headers: $headers,
             );
         } catch (InvalidRequestContextException $exception) {
-            throw new BadRequestHttpException($exception->getMessage(), previous: $exception);
+            throw new BadRequestHttpException(
+                $exception->getMessage(),
+                previous: $exception,
+            );
         }
     }
 
@@ -422,7 +436,9 @@ final class Manager extends Component
 
         if ($result instanceof InertiaPageResult) {
             $response->format = Response::FORMAT_JSON;
+
             $response->content = null;
+
             $response->data = $result->page();
 
             return $response;
@@ -432,16 +448,20 @@ final class Manager extends Component
             $page = $result->page();
 
             $response->format = Response::FORMAT_HTML;
+
             $response->data = null;
-            $response->content = Yii::$app->getView()->renderFile(
-                $this->rootView,
-                [
-                    ...$viewData,
-                    'id' => $this->id,
-                    'page' => $page,
-                    'pageJson' => Json::htmlEncode($page->toArray()),
-                ],
-            );
+
+            $response->content = Yii::$app
+                ->getView()
+                ->renderFile(
+                    $this->rootView,
+                    [
+                        ...$viewData,
+                        'id' => $this->id,
+                        'page' => $page,
+                        'pageJson' => Json::htmlEncode($page->toArray()),
+                    ],
+                );
 
             return $response;
         }
@@ -461,7 +481,10 @@ final class Manager extends Component
      */
     private function mergeVaryHeader(Response $response, string $value): void
     {
-        $existing = $response->getHeaders()->get('Vary', [], false);
+        $existing = $response
+            ->getHeaders()
+            ->get('Vary', [], false);
+
         $values = [];
 
         foreach ([...$existing, $value] as $header) {
@@ -475,14 +498,18 @@ final class Manager extends Component
         }
 
         if ($values !== []) {
-            $response->getHeaders()->set('Vary', isset($values['*']) ? '*' : implode(', ', $values));
+            $response
+                ->getHeaders()
+                ->set('Vary', isset($values['*']) ? '*' : implode(', ', $values));
         }
     }
 
     /**
      * Reads session flashes without consuming them and separates validation errors from other flash data.
      *
-     * Returns empty values without starting a session when {@see getFlashSession()} finds no session to read.
+     * Returns empty values without starting a session when there is no session to read.
+     *
+     * @param Session|null $session Session selected by {@see getFlashSession()}, or `null` when there is none to read.
      *
      * @throws InvalidConfigException if flash keys or validation errors have an unsupported structure.
      *
@@ -492,10 +519,8 @@ final class Manager extends Component
      *   array<string, mixed>,
      * } Validation errors, remaining flashes, and the complete flash snapshot.
      */
-    private function readFlashes(): array
+    private function readFlashes(Session|null $session): array
     {
-        $session = $this->getFlashSession();
-
         if ($session === null) {
             return [[], [], []];
         }
@@ -538,16 +563,17 @@ final class Manager extends Component
         }
 
         if ($url === '' || str_starts_with($url, '#')) {
-            return $request->absoluteUrl . $url;
+            return "{$request->absoluteUrl}$url";
         }
 
         $base = explode('?', $request->absoluteUrl)[0];
 
         if (str_starts_with($url, '?')) {
-            return $base . $url;
+            return "{$base}{$url}";
         }
 
         $segments = explode('/', $base);
+
         array_pop($segments);
 
         return implode('/', $segments) . '/' . $url;
@@ -629,6 +655,7 @@ final class Manager extends Component
         }
 
         $nested = $values[$key] ?? [];
+
         $values[$key] = $this->withNestedValue(is_array($nested) ? $nested : [], $path, $value);
 
         return $values;
@@ -654,6 +681,7 @@ final class Manager extends Component
         }
 
         $nested = $values[$key] ?? [];
+
         $values[$key] = $this->withNestedValue(is_array($nested) ? $nested : [], $path, $value);
 
         return $values;

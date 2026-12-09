@@ -868,6 +868,53 @@ final class ManagerTest extends TestCase
         );
     }
 
+    public function testRenderConsumesFlashWhenPropCallbackClosesTheSession(): void
+    {
+        $this->prepareInertiaRequest();
+        $this->setAbsoluteUrl('/dashboard');
+
+        $session = Yii::$app->getSession();
+
+        $session->setFlash('success', 'Profile saved.');
+
+        $response = $this
+            ->manager()
+            ->render(
+                'Dashboard',
+                [
+                    'closed' => static function () use ($session): bool {
+                        $session->close();
+
+                        return true;
+                    },
+                ],
+            );
+
+        self::assertJsonStringEqualsJsonString(
+            <<<JSON
+            {
+                "component": "Dashboard",
+                "props": {
+                    "errors": {},
+                    "closed": true
+                },
+                "url": "/dashboard",
+                "version": "",
+                "flash": {
+                    "success": "Profile saved."
+                }
+            }
+            JSON,
+            Json::encode($response->data),
+            'The flash read before the callback must reach the page.',
+        );
+        self::assertSame(
+            [],
+            $session->getAllFlashes(false),
+            'A delivered flash must be consumed even when a prop callback closed the session.',
+        );
+    }
+
     public function testRenderDeliversFlashSetInCurrentRequestWithoutSessionCookie(): void
     {
         $this->prepareInertiaRequest();
